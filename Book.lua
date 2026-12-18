@@ -2170,20 +2170,44 @@ end
 -- window» on, the game's professions book closes as soon as it opens and MasterCrafter opens instead, as
 -- its «MasterCrafter» button does; K again closes MasterCrafter. The book stays when the classic interface
 -- was chosen (ns.useBlizzard) and in combat (it is protected then).
+function Book.RedirectBook()
+	if ns.useBlizzard or not (ns.P and ns.P.general.replaceProfessions) then return false end
+	return not (InCombatLockdown and InCombatLockdown())
+end
 function Book.OnClassicBookShow(pb)
-	if ns.useBlizzard or not (ns.P and ns.P.general.replaceProfessions) then return end
-	if InCombatLockdown and InCombatLockdown() then return end
+	if not Book.RedirectBook() then return end
 	-- the game is still showing it: closed on the next frame, invisible until then
 	pb:SetAlpha(0)
 	C_Timer.After(0, function()
 		pb:SetAlpha(1)
-		if not pb:IsShown() or ns.useBlizzard or (InCombatLockdown and InCombatLockdown()) then return end
+		if not pb:IsShown() or not Book.RedirectBook() then return end
 		if f and f:IsShown() then
 			if HideUIPanel then HideUIPanel(pb) else pb:Hide() end
 			f:Hide()
 		else
 			Book.UseMasterCrafter()
 		end
+	end)
+end
+
+-- (local fix) In WoW Forever K opens the game's own profession window on its «book» page (every
+-- profession), not the book above. That page closes the same way and MasterCrafter opens instead; K again
+-- closes MasterCrafter. A profession opened meanwhile (its page, not the book) is left to MasterCrafter's
+-- usual path, which keeps the window open but hidden.
+local function onBookPage(pf)
+	if pf.BookPage and pf.BookPage.IsShown then return pf.BookPage:IsShown() end
+	return not ns.OpenProfession()
+end
+function Book.OnGameBookShow(pf)
+	if not Book.RedirectBook() then return end
+	pf:SetAlpha(0)
+	C_Timer.After(0, function()
+		if Book.hidden then return end   -- a profession's window now, kept hidden by MasterCrafter
+		pf:SetAlpha(1)
+		if not pf:IsShown() or not onBookPage(pf) or not Book.RedirectBook() then return end
+		local open = f and f:IsShown()
+		if HideUIPanel then HideUIPanel(pf) else pf:Hide() end
+		if open then f:Hide() else Book.Show(nil) end
 	end)
 end
 
@@ -2688,6 +2712,7 @@ function Book.OnGameWindowShow(self)
 	do
 		if isBook(self) then
 			if Book.hidden then Book.RestoreGameWindow() end
+			Book.OnGameBookShow(self)   -- (local fix)
 			return
 		end
 		if ns.P.general.replaceProfessions and not Book.keepProfession and not ns.useBlizzard then
@@ -2713,7 +2738,9 @@ do
 	end)
 end
 
-ns.On("LOGIN", function() hookBook() end)
+-- (local fix) also the game's profession window: when another addon loaded it before MasterCrafter, its
+-- ADDON_LOADED came too early and K was not caught until a profession had been opened
+ns.On("LOGIN", function() hookBook() hookGameWindow() end)
 
 ns.On("PROFESSION_SHOW", function()
 	local skill = ns.OpenProfession()

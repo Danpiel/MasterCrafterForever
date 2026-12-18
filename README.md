@@ -6,7 +6,7 @@ Branch `upstream` holds the releases as published on CurseForge, unchanged (now 
 
 ## Fixes
 
-- **K opens MasterCrafter.** With *Replace the game's profession window* on, K (or the Professions micro button) opens MasterCrafter instead of the game's professions book, as the book's *MasterCrafter* button did; K again closes it. The book still opens when the classic interface is chosen, and in combat.
+- **K opens MasterCrafter.** With *Replace the game's profession window* on, K (or the Professions micro button) opens MasterCrafter instead of the game's professions book (in WoW Forever: the game's profession window on its book page), as the book's *MasterCrafter* button did; K again closes it. This works from login, before any profession has been opened. The book still opens when the classic interface is chosen, and in combat.
 - **Craft right after switching profession.** Choosing another profession inside MasterCrafter (its tab, or a recipe of another profession) now opens it in the game too. Create works at once and crafts the recipe you chose, instead of asking to press Create again or falling back to the first recipe.
 - **The hidden game window in combat.** Opening a profession during a fight no longer triggers `ADDON_ACTION_BLOCKED`; the game's window is moved off screen after the fight.
 
