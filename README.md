@@ -2,7 +2,7 @@
 
 A fork of [MasterCrafter Forever](https://www.curseforge.com/wow/addons/mastercrafter-forever) by Antonio Terrón, the profession addon for WoW Forever. All credit for the addon goes to its author.
 
-The first commit is release 1.22.12 as published on CurseForge, unchanged. The commits after it are fixes made here; in the code each one is marked `(local fix)`.
+Branch `upstream` holds the releases as published on CurseForge, unchanged (now 1.22.15). Branch `main` is the latest release with the fixes below merged in; in the code each fix is marked `(local fix)`.
 
 ## Fixes
 
@@ -12,7 +12,7 @@ The first commit is release 1.22.12 as published on CurseForge, unchanged. The c
 
 ## Updating from upstream
 
-Branch `upstream` holds the CurseForge releases only. For a new release: check out `upstream`, replace the files with the new release, commit it as `MasterCrafter Forever <version> as released on CurseForge`, then merge `upstream` into `main`.
+For a new release: check out `upstream`, replace its files with the new release (keep `.gitattributes`), commit it as `MasterCrafter Forever <version> as released on CurseForge`, then merge `upstream` into `main`.
 
 ## In the game
 
