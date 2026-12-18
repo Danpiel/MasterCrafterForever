@@ -219,8 +219,10 @@ function E.MacroOver(btn, macroFn, onPost)
 		local top = bt:GetParent()
 		while top and top:GetParent() and top:GetParent() ~= UIParent do top = top:GetParent() end
 		if top then
-			self:SetFrameStrata(top:GetFrameStrata())
-			self:SetFrameLevel(math.min(9000, (top:GetFrameLevel() or 1) + 60))
+			-- (local fix) in the button's own strata: the profession tabs are HIGH, above the window, and in
+			-- the window's strata this button stayed under them (a tab click never opened the profession)
+			self:SetFrameStrata(bt:GetFrameStrata() or top:GetFrameStrata())
+			self:SetFrameLevel(math.min(9000, math.max(top:GetFrameLevel() or 1, bt:GetFrameLevel() or 1) + 60))
 		end
 		return true
 	end
@@ -242,8 +244,10 @@ function E.MacroOver(btn, macroFn, onPost)
 		end
 	end)
 	-- tras abrir la profesión con el botón, se vuelve a mirar en cuanto el juego la abre
-	s:SetScript("PostClick", function(self, button)
-		if onPost then pcall(onPost, button) end
+	s:SetScript("PostClick", function(self, button, down)
+		-- (local fix) it gets the press and the release: onPost once, for the one that ran the macro
+		local ran = down == nil or not GetCVarBool or down == GetCVarBool("ActionButtonUseKeyDown")
+		if onPost and ran then pcall(onPost, button) end
 		if C_Timer then
 			C_Timer.After(0.3, function() self:Sync() end)
 			C_Timer.After(1, function() self:Sync() end)
@@ -260,6 +264,16 @@ function E.MacroOver(btn, macroFn, onPost)
 	for _, e in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_LIST_UPDATE" }) do pcall(ev.RegisterEvent, ev, e) end
 	ev:SetScript("OnEvent", function()
 		if C_Timer then C_Timer.After(0.2, function() s:Sync() end) else s:Sync() end
+	end)
+	-- (local fix) a hidden button gets no OnUpdate: while the button it covers is on screen, this frame
+	-- brings it back as soon as it is needed (another profession chosen, the button placed late…)
+	ev.t = 0
+	ev:SetScript("OnUpdate", function(self, el)
+		self.t = self.t + (el or 0)
+		if self.t < 0.25 then return end
+		self.t = 0
+		if s:IsShown() or not btn:IsVisible() or (InCombatLockdown and InCombatLockdown()) then return end
+		if macroFn() then s:Sync() end
 	end)
 	return s
 end

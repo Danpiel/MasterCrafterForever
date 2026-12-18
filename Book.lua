@@ -891,8 +891,10 @@ local function buildDetail(parent)
 		if ns.OpenProfession() == rec.skill and Book.ProfessionWindowOpen() then return nil end
 		return ns.OpenMacro(rec.skill)
 	end
-	d.openCraft = ns.Enchant.MacroOver(d.craft, openMacro)
-	d.openCraftAll = ns.Enchant.MacroOver(d.craftAll, openMacro)
+	-- (local fix) while the game opens it, MasterCrafter stays on this profession and this recipe
+	local function expectCraft() if d.rec then Book.Expect(d.rec.skill, d.rec.spell) end end
+	d.openCraft = ns.Enchant.MacroOver(d.craft, openMacro, expectCraft)
+	d.openCraftAll = ns.Enchant.MacroOver(d.craftAll, openMacro, expectCraft)
 	d.shop = W.Button(c, L.SHOP_ADD, 300, 24, function() if d.rec then ns.Shopping.AskQuantity(d.rec) end end)
 	d.shop.tip = L.SHOP_ADD_TIP
 	-- «Tienes X en tu lista de la compra. Retirar: [n] [Retirar]»
@@ -1113,7 +1115,6 @@ local function fillDetail(d)
 	for _, w in ipairs({ d.enchSlot, d.enchLab, d.enchHint }) do w:SetShown(known and isEnch) end
 	d.secCraft:Sync(spell, known and isEnch)
 	d.known = known
-	if d.openCraft then d.openCraft:Sync() d.openCraftAll:Sync() end
 	d.craft:SetLabel(isEnch and L.ENCH_DO or L.CRAFT)
 	if known and isEnch then
 		-- objeto a encantar: elegido de la lista, o ninguno y se elige con el cursor al encantar
@@ -1148,6 +1149,9 @@ local function fillDetail(d)
 		d.craftAll:SetLabel(L.CRAFT_ALL .. (d.canMake > 0 and (" (" .. d.canMake .. ")") or ""))
 		d.qtyBox:Reskin()
 	end
+	-- (local fix) the open-profession buttons go over Create once it is in its place for this recipe
+	-- (before, the first recipe shown had none: Create had no place yet, and they stayed hidden)
+	if d.openCraft then d.openCraft:Sync() d.openCraftAll:Sync() end
 	y = y - 34
 	-- factura
 	local function money(i, value, signed)
@@ -1560,6 +1564,7 @@ local function profTabs(parent)
 			-- (botón seguro «/cast Profesión»): así Crear funciona al momento al cambiar de profesión
 			if ns.Enchant and ns.Enchant.MacroOver then
 				b.openOver = ns.Enchant.MacroOver(b, function() return Book.TabOpenMacro(b) end, function()
+					Book.Expect(b.skill)
 					local f2 = b:GetScript("OnClick")
 					if f2 then f2(b, "LeftButton") end
 				end)
@@ -2158,6 +2163,27 @@ function Book.UseMasterCrafter()
 	if skill then Book.HideGameWindow() end
 end
 
+-- (local fix) K (or the Professions micro button) opens MasterCrafter. With «Replace the game's profession
+-- window» on, the game's professions book closes as soon as it opens and MasterCrafter opens instead, as
+-- its «MasterCrafter» button does; K again closes MasterCrafter. The book stays when the classic interface
+-- was chosen (ns.useBlizzard) and in combat (it is protected then).
+function Book.OnClassicBookShow(pb)
+	if ns.useBlizzard or not (ns.P and ns.P.general.replaceProfessions) then return end
+	if InCombatLockdown and InCombatLockdown() then return end
+	-- the game is still showing it: closed on the next frame, invisible until then
+	pb:SetAlpha(0)
+	C_Timer.After(0, function()
+		pb:SetAlpha(1)
+		if not pb:IsShown() or ns.useBlizzard or (InCombatLockdown and InCombatLockdown()) then return end
+		if f and f:IsShown() then
+			if HideUIPanel then HideUIPanel(pb) else pb:Hide() end
+			f:Hide()
+		else
+			Book.UseMasterCrafter()
+		end
+	end)
+end
+
 -- Botón «MasterCrafter» dentro de las ventanas de profesiones del juego
 local function addBackButton(frame)
 	if not frame or frame.mcfBack or not frame.CreateFontString then return end
@@ -2177,9 +2203,32 @@ local function addBackButton(frame)
 end
 Book.AddBackButton = addBackButton
 
+-- (local fix) MasterCrafter asked the game to open a profession (its tab, or Create while another one was
+-- open). The game's first notices sometimes still name the old profession: for a few seconds they don't
+-- take MasterCrafter back to it, and the recipe chosen for Create stays chosen.
+function Book.Expect(skill, spell)
+	Book.want = skill and { skill = skill, spell = spell, t = GetTime and GetTime() or 0 } or nil
+end
+local function wanted()
+	local w = Book.want
+	if w and GetTime and GetTime() - w.t < 3 then return w end
+	Book.want = nil
+end
+-- the profession the game reports, if MasterCrafter should follow it (nil: still the old one)
+function Book.Following(skill)
+	local w = wanted()
+	if skill and w and skill ~= w.skill then return nil end
+	return skill
+end
+-- the recipe to show when MasterCrafter moves to this profession (nil: the first one)
+function Book.WantedRecipe(skill)
+	local w = wanted()
+	return w and w.skill == skill and w.spell or nil
+end
+
 function Book.Show(skill, page)
 	if not f then create() end
-	if skill and skill ~= state.skill then state.skill = skill state.selected = nil state.offset = 0 end
+	if skill and skill ~= state.skill then state.skill = skill state.selected = Book.WantedRecipe(skill) state.offset = 0 end
 	if page then state.page = page elseif skill then state.page = "BOOK" end
 	f:Show()
 	Book.Refresh()
@@ -2485,11 +2534,12 @@ ns.On("SETTINGS", function() if f then f:Reskin2() Book.Refresh() end end)
 function Book.FollowGame()
 	local cur = ns.OpenProfession()
 	if not cur or not Book.ProfessionWindowOpen() then return end
+	if not Book.Following(cur) then return end
 	if cur == Book.lastOpen then return end
 	Book.lastOpen = cur
 	if not (f and f:IsShown()) or not ns.P.general.replaceProfessions or ns.useBlizzard then return end
 	if state.skill ~= cur then
-		state.skill, state.selected, state.offset = cur, nil, 0
+		state.skill, state.selected, state.offset = cur, Book.WantedRecipe(cur), 0
 		if ns.CRAFT_SPELL[cur] then ns.SetGatherView(cur, "CRAFT") end
 		state.page = "BOOK"
 		Book.Refresh()
@@ -2576,6 +2626,7 @@ local function hookBook()
 	if not pb or pb.mcfBars then return end
 	pb.mcfBars = true
 	pb:HookScript("OnShow", function() if C_Timer then C_Timer.After(0.3, Book.CaptureBookBars) else Book.CaptureBookBars() end end)
+	pb:HookScript("OnShow", function(self) Book.OnClassicBookShow(self) end)
 	if pb:IsShown() then Book.CaptureBookBars() end
 end
 Book.HookBookBars = hookBook
@@ -2673,8 +2724,8 @@ ns.On("PROFESSION_SHOW", function()
 				if f and f:IsShown() then Book.keepProfession = true f:Hide() Book.keepProfession = nil end
 				return
 			end
-			if s2 and s2 ~= state.skill and f and f:IsShown() and ns.P.general.replaceProfessions and not ns.useBlizzard then
-				state.skill, state.selected, state.offset = s2, nil, 0
+			if s2 and Book.Following(s2) and s2 ~= state.skill and f and f:IsShown() and ns.P.general.replaceProfessions and not ns.useBlizzard then
+				state.skill, state.selected, state.offset = s2, Book.WantedRecipe(s2), 0
 				state.page = "BOOK"
 				Book.Refresh()
 			end
@@ -2685,7 +2736,7 @@ ns.On("PROFESSION_SHOW", function()
 	if C_Timer then C_Timer.After(0.3, function() Book.CaptureBarArt(ns.OpenProfession()) end) end
 	if ns.useBlizzard then return end   -- elegiste la interfaz clásica
 	if ns.P.general.replaceProfessions then
-		Book.Show(skill)
+		Book.Show(Book.Following(skill))
 		Book.HideGameWindow()
 		-- por si la ventana del juego se abre justo después del evento: se vuelve a esconder
 		local function try(n)
