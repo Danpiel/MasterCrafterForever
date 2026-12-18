@@ -2367,15 +2367,51 @@ end
 -- Sustituir la ventana de profesiones: la del juego sigue abierta (mantiene la sesión
 -- para poder fabricar) pero invisible, sin ratón y fuera de la pantalla.
 -------------------------------------------------------------------------------
+-- (local fix) ProfessionsFrame is protected in WoW Forever: in combat an addon may change its alpha, but
+-- moving it, clamping it or touching its mouse is blocked (ADDON_ACTION_BLOCKED). So Book.hidden and the
+-- alpha change at once, and Book.PlaceGameWindow does the rest, after the fight if there is one.
 local function offscreen(pf)
+	if InCombatLockdown and InCombatLockdown() then Book.placePending = true return end
 	pf:ClearAllPoints()
 	pf:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", -4000, -4000)
+end
+
+-- Puts the game's window where Book.hidden says: off the screen without a mouse, or back in its place.
+-- orig.away: it is off the screen now (it may stay there for a while after Book.hidden turns false).
+function Book.PlaceGameWindow()
+	local o = Book.orig
+	if not o then return end
+	if InCombatLockdown and InCombatLockdown() then Book.placePending = true return end
+	Book.placePending = nil
+	local pf = o.frame
+	if Book.hidden then
+		o.away = true
+		if pf.SetClampedToScreen then pf:SetClampedToScreen(false) end
+		pf:EnableMouse(false)
+		offscreen(pf)
+	elseif o.away then
+		o.away = nil
+		pf:EnableMouse(true)
+		if pf.SetClampedToScreen and o.clamped ~= nil then pf:SetClampedToScreen(o.clamped) end
+		-- (reopened during the fight, the game has already placed it: it stays there)
+		local _, _, _, x = pf:GetPoint(1)
+		if x == nil or x < -3000 then
+			pf:ClearAllPoints()
+			for _, p in ipairs(o.points) do pf:SetPoint(unpack(p)) end
+		end
+	end
+end
+do
+	local cf = CreateFrame("Frame")
+	cf:RegisterEvent("PLAYER_REGEN_ENABLED")
+	cf:SetScript("OnEvent", function() if Book.placePending then Book.PlaceGameWindow() end end)
 end
 
 function Book.HideGameWindow()
 	local pf = _G.ProfessionsFrame or _G.TradeSkillFrame
 	if not pf or not pf:IsShown() then return false end
-	if not Book.hidden then
+	-- (still away from before a fight: the place to go back to is already known)
+	if not Book.hidden and not (Book.orig and Book.orig.away) then
 		local pts = {}
 		for i = 1, (pf:GetNumPoints() or 0) do pts[i] = { pf:GetPoint(i) } end
 		Book.orig = { frame = pf, points = pts, clamped = pf.IsClampedToScreen and pf:IsClampedToScreen() }
@@ -2400,23 +2436,17 @@ function Book.HideGameWindow()
 		end)
 	end
 	Book.hidden = true
-	if pf.SetClampedToScreen then pf:SetClampedToScreen(false) end
 	pf:SetAlpha(0)
-	pf:EnableMouse(false)
-	offscreen(pf)
+	Book.PlaceGameWindow()
 	return true
 end
 
 function Book.RestoreGameWindow()
 	local o = Book.orig
 	if not Book.hidden or not o then Book.hidden = false return end
-	local pf = o.frame
 	Book.hidden = false
-	pf:SetAlpha(1)
-	pf:EnableMouse(true)
-	if pf.SetClampedToScreen and o.clamped ~= nil then pf:SetClampedToScreen(o.clamped) end
-	pf:ClearAllPoints()
-	for _, p in ipairs(o.points) do pf:SetPoint(unpack(p)) end
+	o.frame:SetAlpha(1)
+	Book.PlaceGameWindow()
 end
 
 function Book.OnWindowHide()
