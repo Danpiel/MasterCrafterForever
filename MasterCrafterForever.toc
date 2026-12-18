@@ -9,7 +9,7 @@
 ## Notes-ptBR: Economia de profissões para WoW Forever: guias de cada profissão, livro de receitas com chance de ponto, preços de leilão, lucro, contabilidade do que ganha e gasta, alts e lista de compras.
 ## Notes-ruRU: Экономика профессий для WoW Forever: руководства по каждой профессии, книга рецептов с шансом очка, цены аукциона, прибыль, учёт доходов и расходов, альты и список покупок.
 ## Author: Antonio Terrón
-## Version: 1.22.12
+## Version: 1.22.15
 ## Category: Professions
 ## OptionalDeps: EllesmereUI, EllesmereUIResourceBars, Auctionator, TradeSkillMaster, AtlasLootClassic, OpenMap, TomTom, ForeverDungeonJournal
 ## SavedVariables: MasterCrafterForeverDB
@@ -53,5 +53,6 @@ Accounting.lua
 ProfBook.lua
 GuideView.lua
 WritView.lua
+RecipeList.lua
 Tooltip.lua
 SaleToast.lua

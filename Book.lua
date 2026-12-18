@@ -1585,6 +1585,8 @@ local function profTabs(parent)
 	y = y - SECTION_GAP + TAB_GAP
 	for _, sec in ipairs({
 		{ "guideTab", "Interface\\ICONS\\INV_Misc_Map_01", "GUIDE", L.PAGE_GUIDE },
+		-- (1.22.14) todas las recetas de todas las profesiones
+		{ "recipesTab", "Interface\\ICONS\\INV_Scroll_04", "RECIPES", L.PAGE_RECIPES },
 		{ "altsTab", "Interface\\ICONS\\INV_Misc_GroupNeedMore", "ALTS", L.PAGE_ALTS },
 		{ "accTab", "Interface\\ICONS\\INV_Misc_Coin_16", "ACC", L.F_ACCOUNTING },
 		-- (1.16) libranzas del artesano: con el icono de una libranza
@@ -2013,7 +2015,7 @@ function Book.Refresh()
 		ns.Gather.Hide()
 		if f.accPanel then f.accPanel:Hide() end
 		-- una sola página a la vista: Inicio, Alters, Contabilidad o el resumen de profesiones
-		local pages = { HOME = ns.Home, ALTS = ns.Alts, ACC = ns.Accounting, PROFBOOK = ns.ProfBook, GUIDE = Book.GuidePage, WRITS = ns.WritView }
+		local pages = { HOME = ns.Home, ALTS = ns.Alts, ACC = ns.Accounting, PROFBOOK = ns.ProfBook, GUIDE = Book.GuidePage, WRITS = ns.WritView, RECIPES = ns.RecipeList }
 		for k, mod in pairs(pages) do if mod and k ~= page then mod.Hide() end end
 		local mod = pages[page] or ns.Home
 		if mod == ns.Accounting then mod.Show(f, -86) else mod.Show(f) end
@@ -2023,6 +2025,7 @@ function Book.Refresh()
 	if ns.Alts then ns.Alts.Hide() end
 	if ns.ProfBook then ns.ProfBook.Hide() end
 	if ns.WritView then ns.WritView.Hide() end
+	if ns.RecipeList then ns.RecipeList.Hide() end
 	Book.GuidePage.Hide()
 	f.search:Show()
 	f.other:Hide() f.skillText:Hide()   -- el menú de profesiones se abre desde el nombre

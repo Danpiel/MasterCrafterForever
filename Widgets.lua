@@ -1148,8 +1148,6 @@ end
 function W.ItemNameOr(itemID) return W.ItemName(itemID) or "…" end
 
 function W.SpellName(spell)
-	local fix = ns.SpellNameFix and ns.SpellNameFix[spell]
-	if fix then return fix end
 	return ns.SafeCall(C_Spell and C_Spell.GetSpellName, spell) or ns.SafeCall(GetSpellInfo, spell) or ("#" .. spell)
 end
 
