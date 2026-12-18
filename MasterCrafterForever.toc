@@ -1,0 +1,57 @@
+## Interface: 120000, 120001, 120005, 120007, 120100, 120105, 16001
+## Title: |cffd9a441MasterCrafter|r Forever
+## Notes: Profession economy for WoW Forever: levelling guides for every profession, recipe book with skill-up chance, auction prices, crafting profit, accounting of what you earn and spend, alts and shopping list.
+## Notes-esES: Economía de profesiones para WoW Forever: guías de subida de cada profesión, libro de recetas con probabilidad de subir punto, precios de subasta, beneficio, contabilidad de lo que ganas y gastas, alters y lista de la compra.
+## Notes-esMX: Economía de profesiones para WoW Forever: guías de subida de cada profesión, libro de recetas con probabilidad de subir punto, precios de subasta, beneficio, contabilidad de lo que ganas y gastas, alters y lista de la compra.
+## Notes-deDE: Berufswirtschaft für WoW Forever: Leitfäden für jeden Beruf, Rezeptbuch mit Punktchance, Auktionspreise, Gewinn, Buchhaltung über Einnahmen und Ausgaben, Twinks und Einkaufsliste.
+## Notes-frFR: Économie des métiers pour WoW Forever : guides de progression pour chaque métier, livre de recettes avec chance de gain, prix de l'HV, bénéfice, comptabilité des gains et dépenses, rerolls et liste de courses.
+## Notes-itIT: Economia delle professioni per WoW Forever: guide per ogni professione, ricettario con probabilità di punto, prezzi d'asta, profitto, contabilità di entrate e uscite, alt e lista della spesa.
+## Notes-ptBR: Economia de profissões para WoW Forever: guias de cada profissão, livro de receitas com chance de ponto, preços de leilão, lucro, contabilidade do que ganha e gasta, alts e lista de compras.
+## Notes-ruRU: Экономика профессий для WoW Forever: руководства по каждой профессии, книга рецептов с шансом очка, цены аукциона, прибыль, учёт доходов и расходов, альты и список покупок.
+## Author: Antonio Terrón
+## Version: 1.22.12
+## Category: Professions
+## OptionalDeps: EllesmereUI, EllesmereUIResourceBars, Auctionator, TradeSkillMaster, AtlasLootClassic, OpenMap, TomTom, ForeverDungeonJournal
+## SavedVariables: MasterCrafterForeverDB
+## IconTexture: Interface\AddOns\MasterCrafterForever\Media\icon
+## AddonCompartmentFunc: MasterCrafterForever_OnAddonCompartmentClick
+
+Libs\LibStub\LibStub.lua
+Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
+Libs\LibSharedMedia-3.0\LibSharedMedia-3.0.lua
+Locales.lua
+Data\Recipes.lua
+Data\Items.lua
+Data\Sources.lua
+Data\Poisons.lua
+Data\Trainers.lua
+Data\Gathering.lua
+Data\Guides.lua
+Data\TrainerTeach.lua
+Data\Writs.lua
+Data\Crates.lua
+Core.lua
+Widgets.lua
+Prices.lua
+Bank.lua
+AtlasDrops.lua
+MapPin.lua
+Book.lua
+CastBar.lua
+Options.lua
+Minimap.lua
+Shopping.lua
+ShoppingWindow.lua
+MiniShop.lua
+Gather.lua
+Enchant.lua
+News.lua
+Home.lua
+Alts.lua
+Cooldowns.lua
+Accounting.lua
+ProfBook.lua
+GuideView.lua
+WritView.lua
+Tooltip.lua
+SaleToast.lua
