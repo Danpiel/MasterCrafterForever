@@ -111,7 +111,19 @@ function E.ApplyTo(d)
 		if slot and PickupInventoryItem then ok = pcall(PickupInventoryItem, slot) end
 	elseif loc.GetBagAndSlot then
 		local bag, slot = loc:GetBagAndSlot()
-		if bag and slot and C_Container and C_Container.PickupContainerItem then ok = pcall(C_Container.PickupContainerItem, bag, slot) end
+		-- (1.22.13) el objeto puede haberse movido de hueco desde que lo elegiste: se busca por su GUID
+		if d.guid and C_Item and C_Item.GetItemGUID then
+			local g = ns.SafeCall(C_Item.GetItemGUID, loc)
+			if g ~= d.guid then
+				local nl = fromGUID(d.guid)
+				if nl and nl.GetBagAndSlot then bag, slot = nl:GetBagAndSlot() end
+				dbg("el objeto cambió de hueco: ahora %s %s", tostring(bag), tostring(slot))
+			end
+		end
+		local err
+		if bag and slot and C_Container and C_Container.PickupContainerItem then ok, err = pcall(C_Container.PickupContainerItem, bag, slot) end
+		dbg("bolsa %s hueco %s: ok=%s err=%s cursor=%s", tostring(bag), tostring(slot), tostring(ok), tostring(err),
+			tostring(CursorHasItem and CursorHasItem() or false))
 	end
 	-- por si el objeto se hubiera quedado en el cursor en vez de recibir el encantamiento
 	if CursorHasItem and CursorHasItem() and ClearCursor then ClearCursor() end
@@ -122,6 +134,7 @@ end
 -- (bolsas, personaje o la casilla «No se comerciará» del comercio)
 function E.Craft(rec)
 	local d = E.Chosen(rec.spell)
+	E.watchErr = GetTime and GetTime() + 3 or nil
 	E.Cast(rec)
 	local targeting = SpellIsTargeting and SpellIsTargeting()
 	if d and targeting then
@@ -296,4 +309,16 @@ function E.OpenMenu(owner, rec, onPick)
 		pick(targets[idx + 1])
 	end
 	return targets
+end
+
+-- (1.22.13) depuración: el mensaje de error del juego justo después de pulsar Encantar
+do
+	local ef = CreateFrame("Frame")
+	pcall(ef.RegisterEvent, ef, "UI_ERROR_MESSAGE")
+	pcall(ef.RegisterEvent, ef, "ADDON_ACTION_BLOCKED")
+	pcall(ef.RegisterEvent, ef, "ADDON_ACTION_FORBIDDEN")
+	ef:SetScript("OnEvent", function(_, e, a, b)
+		if not ns.debug or not E.watchErr or not GetTime or GetTime() > E.watchErr then return end
+		dbg("%s: %s %s", e, tostring(ns.Plain(a)), tostring(ns.Plain(b)))
+	end)
 end
