@@ -21,6 +21,7 @@ Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
 Libs\LibSharedMedia-3.0\LibSharedMedia-3.0.lua
 Locales.lua
 Data\Recipes.lua
+Data\ReagentFix.lua
 Data\Items.lua
 Data\Sources.lua
 Data\Poisons.lua
