@@ -63,6 +63,10 @@ local function line(parent)
 		GameTooltip:Show()
 	end)
 	r.hammer:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	-- (local fix) the click also opens the recipe's profession in the game, so Create crafts at once
+	if ns.Book and ns.Book.OpenOver then
+		r.hammer.openOver = ns.Book.OpenOver(r.hammer, function() return r.hammer.ready and r.p and r.p.spell end)
+	end
 	-- (1.17.13) × : quitar de la lista (receta, objeto o cajón)
 	r.del = W.Button(r, "×", 18, 18, function(self)
 		local p = self:GetParent().p

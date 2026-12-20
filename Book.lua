@@ -838,6 +838,11 @@ local function buildDetail(parent)
 		end)
 		ln:Hide()
 		d.lines[i] = ln
+		-- (local fix) a reagent you know how to craft: the click also opens its profession in the game
+		ln.openOver = Book.OpenOver(ln, function()
+			if IsModifierKeyDown and IsModifierKeyDown() then return nil end   -- Shift + click: chat link
+			return ln.recipeFor
+		end)
 	end
 	d.age = W.Text(c, 10, 0.6, 0.58, 0.52)
 
@@ -1076,6 +1081,7 @@ local function fillDetail(d)
 		place(ln, d, 14, y, true)
 		ln:Show()
 		ln.itemID = line.id
+		ln.recipeFor = Book.KnownRecipeFor(line.id)   -- (local fix) for its secure button (Book.OpenOver)
 		ln.icon:SetTexture(W.ItemIcon(line.id))
 		ln.bankIcon:SetShown(ns.Bank and (ns.Bank.Stored(line.id) > 0 or #ns.Bank.Alts(line.id) > 0) or false)
 		-- de vendedor: también el precio de la subasta, como referencia
@@ -2251,6 +2257,42 @@ end
 function Book.WantedRecipe(skill)
 	local w = wanted()
 	return w and w.skill == skill and w.spell or nil
+end
+
+-- (local fix) The game opens a profession only from the player's click on a secure button («/cast Alchemy»).
+-- Whatever takes you to a recipe to craft it (the cooldown alert, a reagent you can make, the shopping
+-- list, the guides, the writs) carries one over it: the same left click opens the recipe's profession in
+-- the game, so Create crafts at once instead of asking to be pressed again. The macro to open the
+-- profession of a known recipe, or nil when it is open already:
+function Book.OpenMacroFor(spell)
+	local skill = spell and ns.SpellSkill[spell]
+	if not skill or not ns.OpenMacro or not ns.IsKnown(spell) then return nil end
+	if ns.OpenProfession() == skill and Book.ProfessionWindowOpen() then return nil end
+	return ns.OpenMacro(skill)
+end
+-- getSpell() gives the recipe the button leads to (nil: nothing to open). after(button) runs after the
+-- click; without it, the button's own OnClick (or OnMouseUp) does; false: nothing (Create, which can
+-- only craft once the profession is open).
+function Book.OpenOver(btn, getSpell, after)
+	if not (ns.Enchant and ns.Enchant.MacroOver) then return nil end
+	local function spell()
+		if btn.IsEnabled and not btn:IsEnabled() then return nil end
+		return getSpell()
+	end
+	local s = ns.Enchant.MacroOver(btn, function() return Book.OpenMacroFor(spell()) end, function(button)
+		local sp = spell()
+		if sp then Book.Expect(ns.SpellSkill[sp], sp) end
+		if after == false then return end
+		if after then after(button) return end
+		local own = btn:GetScript("OnClick")
+		if own then own(btn, button) return end
+		own = btn:GetScript("OnMouseUp")
+		if own then own(btn, button) end
+	end)
+	-- only the left click opens the profession; the others (and Shift + click) go to the button as before
+	s:SetAttribute("type", nil)
+	s:SetAttribute("type1", "macro")
+	return s
 end
 
 function Book.Show(skill, page)

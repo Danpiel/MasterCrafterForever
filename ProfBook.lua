@@ -106,7 +106,8 @@ local function secureOver(line)
 		self:SetSize(ln.icon:GetWidth() * sc, ln.icon:GetHeight() * sc)
 		local top = ln:GetParent()
 		while top and top:GetParent() and top:GetParent() ~= UIParent do top = top:GetParent() end
-		if top then self:SetFrameStrata(top:GetFrameStrata()) self:SetFrameLevel(math.min(9000, top:GetFrameLevel() + 60)) end
+		-- (local fix) above the window's strata, so raising the window does not climb over it (Enchant.lua, E.Layer)
+		if top then ns.Enchant.Layer(self, ln, top) end
 		self:Show()
 	end
 	overs[#overs + 1] = s

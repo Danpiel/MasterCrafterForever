@@ -290,6 +290,8 @@ local function card(parent)
 	c.note:SetWordWrap(true)
 	c.view = W.Button(c, L.GUIDE_VIEW, 88, 20, function(self) if c.spell then ns.Book.Select(c.spell) end end)
 	c.view:SetPoint("TOPRIGHT", -12, -10)
+	-- (local fix) the click also opens the recipe's profession in the game, so Create crafts at once
+	if ns.Book.OpenOver then c.view.openOver = ns.Book.OpenOver(c.view, function() return c.spell end) end
 	c.shop = W.Button(c, L.GUIDE_SHOP, 88, 20, function()
 		if c.spell and ns.Shopping then ns.Shopping.Set(c.spell, c.n or 1) ns.Print(string.format(L.GUIDE_SHOP_DONE, c.n or 1, W.SpellName(c.spell) or "?")) end
 	end)
@@ -622,6 +624,8 @@ local function build(parent)
 	fc.go:SetPoint("TOPLEFT", fc.sub, "BOTTOMLEFT", 0, -8)
 	fc.main = W.Button(fc, L.GUIDE_VIEW, 220, 34, function() if fc.spell then ns.Book.Select(fc.spell) end end)
 	fc.main:SetPoint("TOPRIGHT", -16, -16)
+	-- (local fix) the click also opens the recipe's profession in the game, so Create crafts at once
+	if ns.Book.OpenOver then fc.main.openOver = ns.Book.OpenOver(fc.main, function() return fc.spell end) end
 	fc.shop = W.Button(fc, L.GUIDE_SHOP, 107, 22, function()
 		if fc.spell and ns.Shopping then ns.Shopping.Set(fc.spell, fc.n or 1) ns.Print(string.format(L.GUIDE_SHOP_DONE, fc.n or 1, W.SpellName(fc.spell) or "?")) end
 	end)

@@ -404,6 +404,13 @@ local function projectHead(parent)
 	h.craftBtn = W.Button(parent, L.CRAFT, 110, 20, function()
 		if h.spell and h.rec then ns.Book.Craft(h.rec, S.Quantity(h.spell) or 1) end
 	end)
+	-- (local fix) with the recipe's profession closed in the game, «Open recipe» opens it too, and Create
+	-- opens it (crafting with the next click) instead of only asking to press Create again, for good
+	if ns.Book.OpenOver then
+		local function spell() return h.spell and not h.item and h.spell or nil end
+		h.openOver = ns.Book.OpenOver(h.openBtn, spell)
+		h.craftOver = ns.Book.OpenOver(h.craftBtn, spell, false)
+	end
 	h.cols = colHeader(parent)
 	return h
 end

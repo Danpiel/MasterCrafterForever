@@ -323,6 +323,8 @@ local function craftRow(parent)
 		local e = self:GetParent().e
 		if e then ns.Book.Select(e.spell) ns.Book.SetPage("BOOK") end
 	end, L.WRIT_RECIPE_TIP)
+	-- (local fix) the click also opens the recipe's profession in the game, so Create crafts at once
+	if ns.Book.OpenOver then r.book.openOver = ns.Book.OpenOver(r.book, function() return r.e and r.e.spell end) end
 	r.book:SetPoint("RIGHT", -2, 0)
 	r.cart = W.IconButton(r, ICON_CART, 16, function(self)
 		local e = self:GetParent().e

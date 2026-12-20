@@ -277,6 +277,18 @@ local function build()
 		if self.moving or (IsShiftKeyDown and IsShiftKeyDown()) or btn ~= "LeftButton" then return end
 		CD.OnClick()
 	end)
+	-- (local fix) «Click to create it now»: the click also opens the recipe's profession in the game (a
+	-- secure button over the alert, all but its ×), so Create crafts at once. Shift + drag still moves it.
+	f.hit = CreateFrame("Frame", nil, f)
+	f.hit:SetPoint("TOPLEFT")
+	f.hit:SetPoint("BOTTOMRIGHT", -30, 0)
+	if ns.Book and ns.Book.OpenOver then
+		f.openOver = ns.Book.OpenOver(f.hit, function()
+			local item = f.cur
+			if not item or item.key ~= ns.CharKey() or (IsShiftKeyDown and IsShiftKeyDown()) then return nil end
+			return item.e and item.e.spell
+		end, function(button) if button == "LeftButton" then CD.OnClick() end end)
+	end
 	f:Hide()
 end
 

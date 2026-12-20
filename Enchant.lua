@@ -151,6 +151,27 @@ end
 -- fuera hijo o estuviera anclado a la ventana, el juego protegería toda la ventana en combate (no se
 -- podría abrir, cerrar ni mover). Al entrar en combate se esconde; al salir, vuelve a su sitio.
 local overs = {}
+
+-- (local fix) Strata and level of a secure button laid over a window's button. In the window's own strata it
+-- was above the window only by its frame level, and a toplevel window is raised above every frame of its
+-- strata at each click and each time it shows: with the secure button there, the window's level climbed by
+-- about 60 every time, until the button could not go above it any more (level 9000) and Create took the
+-- click itself («press Create again», again and again). Over a toplevel window the secure button now sits in
+-- the strata above the window's, where the window's level does not count and raising it climbs nothing.
+local STRATA_RANK = { BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4, DIALOG = 5, FULLSCREEN = 6,
+	FULLSCREEN_DIALOG = 7, TOOLTIP = 8 }
+local STRATA_UP = { BACKGROUND = "LOW", LOW = "MEDIUM", MEDIUM = "HIGH", HIGH = "DIALOG", DIALOG = "FULLSCREEN",
+	FULLSCREEN = "FULLSCREEN_DIALOG", FULLSCREEN_DIALOG = "TOOLTIP" }
+function E.Layer(s, bt, top)
+	local strata = bt:GetFrameStrata() or "MEDIUM"
+	if top and top ~= UIParent and top.IsToplevel and top:IsToplevel() then
+		local ts = top:GetFrameStrata() or strata
+		if (STRATA_RANK[strata] or 3) <= (STRATA_RANK[ts] or 3) then strata = STRATA_UP[ts] or strata end
+	end
+	s:SetFrameStrata(strata)
+	s:SetFrameLevel(math.min(9000, math.max(top and top:GetFrameLevel() or 1, bt:GetFrameLevel() or 1) + 60))
+end
+
 function E.SecureOver(btn, getRec)
 	local s = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")
 	s.anchorBtn = btn
@@ -175,10 +196,7 @@ function E.SecureOver(btn, getRec)
 		self:SetSize(bt:GetWidth() * sc, bt:GetHeight() * sc)
 		local top = bt:GetParent()
 		while top and top:GetParent() and top:GetParent() ~= UIParent do top = top:GetParent() end
-		if top then
-			self:SetFrameStrata(top:GetFrameStrata())
-			self:SetFrameLevel(math.min(9000, (top:GetFrameLevel() or 1) + 60))
-		end
+		if top then E.Layer(self, bt, top) end   -- (local fix)
 		return true
 	end
 	-- solo fuera de combate se puede cambiar
@@ -232,10 +250,10 @@ function E.MacroOver(btn, macroFn, onPost)
 		local top = bt:GetParent()
 		while top and top:GetParent() and top:GetParent() ~= UIParent do top = top:GetParent() end
 		if top then
-			-- (local fix) in the button's own strata: the profession tabs are HIGH, above the window, and in
-			-- the window's strata this button stayed under them (a tab click never opened the profession)
-			self:SetFrameStrata(bt:GetFrameStrata() or top:GetFrameStrata())
-			self:SetFrameLevel(math.min(9000, math.max(top:GetFrameLevel() or 1, bt:GetFrameLevel() or 1) + 60))
+			-- (local fix) at least in the button's own strata: the profession tabs are HIGH, above the window,
+			-- and in the window's strata this button stayed under them (a tab click never opened the
+			-- profession); over a toplevel window, above the window's strata (E.Layer)
+			E.Layer(self, bt, top)
 		end
 		return true
 	end
