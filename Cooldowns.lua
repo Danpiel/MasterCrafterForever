@@ -45,7 +45,8 @@ local function remaining(spell, item)
 	end
 	-- el de la receta (el juego lo da con la profesión abierta): manda si es mayor
 	local reliable = rem > 0
-	if spell and C_TradeSkillUI and C_TradeSkillUI.GetRecipeCooldown then
+	-- (local fix) not from someone else's profession (a link from chat): that cooldown is theirs
+	if spell and C_TradeSkillUI and C_TradeSkillUI.GetRecipeCooldown and not ns.ViewingOther() then
 		local r = ns.SafeCall(C_TradeSkillUI.GetRecipeCooldown, spell)
 		r = tonumber(ns.Plain(r))
 		if r and r > WRAP / 2 then r = math.max(0, r - WRAP) end

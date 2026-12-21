@@ -2202,7 +2202,7 @@ end
 -- usual path, which keeps the window open but hidden.
 local function onBookPage(pf)
 	if pf.BookPage and pf.BookPage.IsShown then return pf.BookPage:IsShown() end
-	return not ns.OpenProfession()
+	return not ns.OpenProfession() and not ns.ViewingOther()   -- (local fix) a linked profession is no book
 end
 function Book.OnGameBookShow(pf)
 	if not Book.RedirectBook() then return end
@@ -2567,6 +2567,18 @@ function Book.RestoreGameWindow()
 	Book.PlaceGameWindow()
 end
 
+-- (local fix) Someone else's profession (a link clicked in chat, the guild's crafters) now in the game's
+-- window: the game shows it. Opened over yours, the window comes back and MasterCrafter, which was standing
+-- in for it, closes without closing it. True when it is someone else's.
+function Book.StepAside()
+	if not ns.ViewingOther() then return false end
+	if Book.hidden then
+		Book.RestoreGameWindow()
+		if f and f:IsShown() then Book.keepProfession = true f:Hide() Book.keepProfession = nil end
+	end
+	return true
+end
+
 function Book.OnWindowHide()
 	-- cerrar MasterCrafter cierra también la profesión que sustituye
 	if Book.keepProfession then return end
@@ -2626,6 +2638,7 @@ end
 ns.On("PROFESSION_CLOSE", function() Book.lastOpen = nil end)
 
 ns.On("PROFESSION_UPDATE", function()
+	if Book.StepAside() then return end   -- (local fix) a link opened over your profession's hidden window
 	if not ns.P.general.replaceProfessions or Book.hidden then return end
 	local pf = _G.ProfessionsFrame
 	if not pf or not pf:IsShown() then return end
@@ -2747,10 +2760,12 @@ end
 -- (1.9.10) la tecla K abre esta misma ventana en su página «libro»: esa no se esconde (antes se
 -- quedaba invisible: sonaba al abrirse pero no se veía)
 function Book.IsBookPage(pf)
-	return (pf.BookPage and pf.BookPage.IsShown and pf.BookPage:IsShown()) or not ns.OpenProfession()
+	return (pf.BookPage and pf.BookPage.IsShown and pf.BookPage:IsShown())
+		or (not ns.OpenProfession() and not ns.ViewingOther())   -- (local fix) a linked profession is no book
 end
 function Book.OnGameWindowShow(self)
 	local isBook = Book.IsBookPage
+	if Book.StepAside() then return end   -- (local fix) someone else's profession: the game shows it
 	do
 		if isBook(self) then
 			if Book.hidden then Book.RestoreGameWindow() end
@@ -2785,6 +2800,7 @@ end
 ns.On("LOGIN", function() hookBook() hookGameWindow() end)
 
 ns.On("PROFESSION_SHOW", function()
+	if Book.StepAside() then return end   -- (local fix) someone else's profession: the game shows it
 	local skill = ns.OpenProfession()
 	-- (1.21.2) el juego a veces avisa antes de cambiar de profesión: se vuelve a mirar al momento
 	if C_Timer then

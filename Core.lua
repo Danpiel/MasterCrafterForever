@@ -374,7 +374,19 @@ end
 -------------------------------------------------------------------------------
 -- Ventana de profesión abierta: rango vivo, recetas válidas y aprendidas
 -------------------------------------------------------------------------------
+-- (local fix) Someone else's profession in the game's window: a profession link clicked in chat, or the
+-- guild's crafters. It is not yours: MasterCrafter leaves the window to the game and records nothing from it
+-- (it used to hide the window, open its own book instead and count the other player's recipes as yours).
+function ns.ViewingOther()
+	local ts = C_TradeSkillUI
+	if not ts then return false end
+	if ns.Plain(ns.SafeCall(ts.IsTradeSkillLinked)) then return true end
+	if ns.Plain(ns.SafeCall(ts.IsTradeSkillGuild)) then return true end
+	return false
+end
+
 function ns.OpenProfession()
+	if ns.ViewingOther() then return nil end   -- (local fix) not your profession
 	local info = ns.SafeCall(C_TradeSkillUI and C_TradeSkillUI.GetBaseProfessionInfo)
 	if not info then return nil end
 	local skill = ns.Plain(info.professionID)
@@ -391,14 +403,20 @@ function ns.CaptureProfessionWindow()
 	if rank then c.prof[skill].rank = rank end
 	if maxRank then c.prof[skill].max = maxRank end
 	local ids = ns.SafeCall(C_TradeSkillUI.GetAllRecipeIDs)
-	if type(ids) == "table" and #ids > 0 then
+	-- (local fix) while the window switches profession its recipes may still be the previous one's
+	local changing = ns.Plain(ns.SafeCall(C_TradeSkillUI.IsDataSourceChanging))
+	if type(ids) == "table" and #ids > 0 and not changing then
 		local valid = ns.db.valid[skill] or {}
 		for _, id in ipairs(ids) do
 			id = ns.Plain(id)
 			if id then
 				valid[id] = true
 				local ri = ns.SafeCall(C_TradeSkillUI.GetRecipeInfo, id)
-				if ri and ns.Plain(ri.learned) then c.known[id] = true end
+				local learned = ri and ns.Plain(ri.learned)
+				if learned then c.known[id] = true
+				-- (local fix) your own window says you don't know it: a recipe recorded from someone else's
+				-- linked profession before ns.ViewingOther, gone
+				elseif learned == false then c.known[id] = nil end
 			end
 		end
 		ns.db.valid[skill] = valid
