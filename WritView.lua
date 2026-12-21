@@ -488,12 +488,27 @@ local function build(parent)
 		V.Refresh()
 	end)
 	ui.scan = W.Button(ui.left, L.WRIT_SCAN, 220, 22, function() V.Scan() end)
-	ui.scan:SetPoint("BOTTOM", 0, 8)
+	ui.scan:SetPoint("BOTTOMRIGHT", -10, 8)   -- (local fix) on the right: the filter below goes on the left
 	ui.scan.tip = L.WRIT_SCAN_TIP
+	-- (local fix) filter «On the auction house»: only the writs the last scan found for sale (a day at most)
+	ui.onAH = W.Button(ui.left, L.WRIT_ON_AH, 150, 22, function()
+		ns.P.general.writOnAH = not ns.P.general.writOnAH
+		V.Refresh()
+	end)
+	ui.onAH.text:SetText(L.WRIT_ON_AH)
+	ui.onAH:SetWidth(math.max(110, (ui.onAH.text:GetStringWidth() or 120) + 18))
+	ui.onAH:SetPoint("BOTTOMLEFT", 10, 8)
+	ui.onAH.tip = L.WRIT_ON_AH_TIP
 	ui.list = scroller(ui.left)
 	ui.list:SetPoint("TOPLEFT", 6, -32)
 	ui.list:SetPoint("BOTTOMRIGHT", -6, 38)
 	ui.rows = {}
+	ui.empty = W.Text(ui.left, 12, MUTED[1], MUTED[2], MUTED[3])   -- (local fix) the filter left nothing
+	ui.empty:SetPoint("TOPLEFT", ui.list, "TOPLEFT", 16, -16)
+	ui.empty:SetPoint("RIGHT", ui.list, "RIGHT", -16, 0)
+	ui.empty:SetWordWrap(true)
+	ui.empty:SetText(L.WRIT_ON_AH_NONE)
+	ui.empty:Hide()
 
 	-- derecha arriba: lo que fabricas tú
 	ui.craft = card(ui)
@@ -952,11 +967,13 @@ local function refreshWrits()
 	ui.left.title:SetText(L.WRIT_LIST)
 	local y, n = 0, 0
 	local q = state.search
+	local onAH = ns.P.general.writOnAH   -- (local fix)
 	for _, w in ipairs(writList()) do
 		local sn = shortName(w.w) or ""
 		local dn = w.d and w.d[1] and (W.ItemName(w.d[1][1]) or "") or ""
 		local zn = V.ZoneName(w) or ""
-		if q == "" or sn:lower():find(q, 1, true) or dn:lower():find(q, 1, true) or zn:lower():find(q, 1, true) then
+		if (not onAH or ns.Prices.OnAH(w.w))
+			and (q == "" or sn:lower():find(q, 1, true) or dn:lower():find(q, 1, true) or zn:lower():find(q, 1, true)) then
 			n = n + 1
 			local r = ui.rows[n] or writRow(ui.list.child)
 			ui.rows[n] = r
@@ -984,6 +1001,9 @@ local function refreshWrits()
 	end
 	for i = n + 1, #ui.rows do ui.rows[i]:Hide() end
 	fitScroll(ui.list, y)
+	ui.empty:SetShown(onAH and n == 0 or false)
+	ui.onAH.highlight = onAH and true or false
+	ui.onAH:Reskin()
 	ui.scan:Reskin()
 	ui.search:Reskin()
 	ui.sort:Refresh() ui.sort:Reskin()

@@ -331,10 +331,27 @@ local function serverReady()
 	return not ok or r ~= false
 end
 
+-- (local fix) Looked for on the auction house and not found: when (ns.db.ahMiss[id]). A price keeps the last
+-- listing seen, so without this an item sold out since still looked available.
+local function missed(id)
+	if not id then return end
+	ns.db.ahMiss = ns.db.ahMiss or {}
+	ns.db.ahMiss[id] = now()
+end
+-- (local fix) On the auction house now: the last scan of it found it, at most a day ago. Also gives when.
+function P.OnAH(id)
+	local e = id and ns.db.prices[id]
+	local last = e and e.h and e.h[#e.h]
+	if not last then return false end
+	local miss = ns.db.ahMiss and ns.db.ahMiss[id]
+	if miss and miss >= last.t then return false end
+	return now() - last.t <= DAY, last.t
+end
+
 local function finishItem(itemID, list)
 	local avg, min, qty = P.WeightedCheapest(list, ns.P.prices.depth or 25)
 	if avg and current == itemID then stats.priced = stats.priced + 1 end
-	if avg then P.Record(itemID, avg, min, qty) end
+	if avg then P.Record(itemID, avg, min, qty) elseif current == itemID then missed(itemID) end   -- (local fix)
 	if current == itemID then
 		current = nil
 		prog.done = prog.done + 1
@@ -380,6 +397,8 @@ local function finishBatch(b)
 	prog.done = math.min(prog.total, prog.done + #b.ids)
 	stats.n = stats.n + #b.ids
 	for id, r in pairs(b.got) do P.Record(id, r.min, r.min, r.qty) stats.priced = stats.priced + 1 end
+	-- (local fix) the game listed the whole batch (every page): what it did not list is not on sale
+	if b.complete then for _, id in ipairs(b.ids) do if not b.got[id] then missed(id) end end end
 end
 -- sin respuesta: si el juego nunca contestó al lote, sus objetos vuelven a la cola y se sigue objeto a objeto
 armBatch = function(b)
@@ -423,6 +442,7 @@ local function readBatch()
 		armBatch(b)   -- el reloj vuelve a contar desde la última página
 		return true
 	end
+	b.complete = full ~= false   -- (local fix) all its pages are here
 	finishBatch(b)
 	schedule()
 	return true
