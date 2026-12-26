@@ -137,6 +137,17 @@ function P.ResetCraftCache() wipe(craftCache) end
 for _, e in ipairs({ "PRICES", "DATA", "PROFESSION_UPDATE", "PROFESSION_SHOW", "SETTINGS", "LOGIN" }) do
 	ns.On(e, function() wipe(craftCache) end)
 end
+-- (local fix) Auctionator's new prices: the crafting costs kept above, the home page's best crafts and the open
+-- windows stayed on the old ones until something else changed. It tells other addons after a scan and after any
+-- search that brought prices; a run of searches counts once.
+ns.On("LOGIN", function()
+	local api = type(Auctionator) == "table" and Auctionator.API and Auctionator.API.v1
+	if not api then return end
+	ns.SafeCall(api.RegisterForDBUpdate, ADDON, function()
+		if ns.P.prices.source == "OWN" then return end
+		ns.Later("auctionator", 0.5, function() ns.Fire("PRICES") end)
+	end)
+end)
 function P.CraftCost(itemID, depth)
 	depth = depth or 0
 	if depth > 2 then return nil end
