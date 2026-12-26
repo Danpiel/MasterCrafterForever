@@ -261,6 +261,7 @@ local function buildPrices(p)
 		{ value = "EXTERNAL", label = L.SRC_EXTERNAL },
 	})
 	p.ext = p:Note("")
+	p:Check(L.O_AUTO_SCAN, "prices", "autoScan", L.O_AUTO_SCAN_TIP)   -- (local fix)
 	p:Header(L.H_CALC)
 	p:Check(L.O_AH_CUT, "prices", "ahCut")
 	p:Check(L.O_VENDOR_SALE, "prices", "useVendorSale", L.O_VENDOR_SALE_TIP)

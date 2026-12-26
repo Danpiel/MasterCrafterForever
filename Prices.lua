@@ -637,6 +637,8 @@ function P.LearnedItems()
 	return ids, n
 end
 
+local learnedRun = false   -- (local fix) a scan of every known recipe is running
+local function scanned(who) ns.db.scanned = ns.db.scanned or {} ns.db.scanned[who] = now() end
 function P.ScanLearned()
 	local ids, n = P.LearnedItems()
 	if not P.ahOpen then
@@ -645,10 +647,62 @@ function P.ScanLearned()
 	end
 	P.QueueItems(ids)
 	ns.Print(string.format(L.MSG_SCAN_LEARNED, n, #ids))
+	learnedRun = true
 	P.Start()
+	if not scanning and #queue == 0 then learnedRun = false scanned(ns.CharKey()) end   -- all of it is fresh
 	ns.Fire("SCAN_STEP")
 	return true
 end
+ns.On("SCAN_DONE", function() if learnedRun then learnedRun = false scanned(ns.CharKey()) end end)
+ns.On("AH_CLOSE", function() learnedRun = false end)
+
+-------------------------------------------------------------------------------
+-- (local fix) The prices once a day, by themselves
+-------------------------------------------------------------------------------
+-- The game lets an addon search only while the auction house is open: the scan starts when you open it and the last
+-- one is over a day old. It is the scan your prices come from: Auctionator's, MasterCrafter's own of every recipe
+-- you know, or with both sources the one and then the other. ns.db.scanned: when each last ended, started by hand
+-- or not; one cut short by closing the auction house does not count, the next visit starts it again.
+local function due(who)
+	return now() - (ns.db.scanned and ns.db.scanned[who] or 0) >= DAY
+end
+-- Auctionator's scan frame, by its own choice of scan. It exists once the auction house has been shown.
+local function auctionatorScan()
+	local a = Auctionator
+	if type(a) ~= "table" or type(a.State) ~= "table" or type(a.Config) ~= "table" then return nil end
+	local replicate = a.Config.Options and a.Config.Options.REPLICATE_SCAN
+	replicate = replicate and ns.SafeCall(a.Config.Get, replicate)
+	local fr = a.State[replicate and "FullScanFrameRef" or "IncrementalScanFrameRef"]
+	return fr and type(fr.InitiateScan) == "function" and fr or nil
+end
+function P.AutoScan()
+	if not P.ahOpen or not ns.P.prices.autoScan or scanning or current or batch then return end
+	local src = ns.P.prices.source
+	local fr = src ~= "OWN" and auctionatorScan()
+	if fr then
+		if fr.doingFullScan or fr.inProgress then return end   -- running already; its end calls this again
+		if due("Auctionator") and (not fr.CanInitiate or ns.SafeCall(fr.CanInitiate, fr)) then
+			ns.SafeCall(fr.InitiateScan, fr)
+			return
+		end
+	end
+	if src ~= "EXTERNAL" and due(ns.CharKey()) and #P.LearnedItems() > 0 then P.ScanLearned() end
+end
+-- a moment after opening: Auctionator makes its frames and starts its own autoscan, if you use it, two seconds in
+ns.On("AH_SHOW", function() ns.Later("autoscan", 3, P.AutoScan) end)
+ns.On("LOGIN", function()
+	local a = Auctionator
+	if type(a) ~= "table" or type(a.EventBus) ~= "table" or not a.IncrementalScan or not a.FullScan then return end
+	ns.db.scanned = ns.db.scanned or {}
+	if not ns.db.scanned.Auctionator then   -- first time: what Auctionator remembers itself
+		local st = type(a.SavedState) == "table" and a.SavedState or {}
+		ns.db.scanned.Auctionator = math.max(st.TimeOfLastBrowseScan or 0, st.TimeOfLastReplicateScan or 0)
+	end
+	ns.SafeCall(a.EventBus.Register, a.EventBus, { ReceiveEvent = function()
+		scanned("Auctionator")
+		ns.Later("autoscan", 1, P.AutoScan)
+	end }, { a.IncrementalScan.Events.ScanComplete, a.FullScan.Events.ScanComplete })
+end)
 
 function P.Start()
 	if not P.ahOpen or scanning then return end

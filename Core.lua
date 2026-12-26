@@ -681,6 +681,7 @@ ns.DEFAULTS = {
 		enchantMargin = 33,     -- encantamientos: % sobre los materiales en subasta
 		maxAgeDays = 14,
 		depth = 25,             -- unidades más baratas que entran en el precio medio
+		autoScan = true,        -- (local fix) a scan by itself when the auction house opens, once a day
 		scanMode = "BATCH",     -- (1.22.4) BATCH: por lotes, precio mínimo · DETAIL: uno a uno, media de las más baratas
 	},
 	castbar = {
